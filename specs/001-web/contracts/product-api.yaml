@@ -1,0 +1,392 @@
+openapi: 3.0.3
+info:
+  title: 产品展示系统 API
+  description: 基于数据库的Web产品展示系统RESTful API规范
+  version: 1.0.0
+  contact:
+    name: 产品展示系统团队
+servers:
+  - url: http://localhost:8080
+    description: 本地开发服务器
+  - url: http://localhost:8080/api/v1
+    description: API v1端点
+
+paths:
+  /products:
+    get:
+      summary: 获取产品列表
+      description: 获取所有产品的分页列表，支持按分类筛选
+      operationId: getProducts
+      parameters:
+        - name: page
+          in: query
+          description: 页码（从0开始）
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          description: 每页大小
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: category
+          in: query
+          description: 产品分类筛选
+          required: false
+          schema:
+            type: string
+            example: "电子产品"
+        - name: stockStatus
+          in: query
+          description: 库存状态筛选
+          required: false
+          schema:
+            type: string
+            enum: [IN_STOCK, OUT_OF_STOCK]
+      responses:
+        '200':
+          description: 成功获取产品列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProductListDTO'
+                  totalElements:
+                    type: integer
+                    description: 总记录数
+                  totalPages:
+                    type: integer
+                    description: 总页数
+                  size:
+                    type: integer
+                    description: 每页大小
+                  number:
+                    type: integer
+                    description: 当前页码
+                  first:
+                    type: boolean
+                    description: 是否首页
+                  last:
+                    type: boolean
+                    description: 是否末页
+              example:
+                content:
+                  - id: 1
+                    name: "iPhone 15 Pro"
+                    category: "电子产品"
+                    price: 8999.00
+                    stockStatus: "IN_STOCK"
+                    imageUrl: "https://example.com/iphone15.jpg"
+                  - id: 2
+                    name: "MacBook Pro M3"
+                    category: "电子产品"
+                    price: 15999.00
+                    stockStatus: "OUT_OF_STOCK"
+                    imageUrl: "https://example.com/macbook.jpg"
+                totalElements: 100
+                totalPages: 5
+                size: 20
+                number: 0
+                first: true
+                last: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /products/{id}:
+    get:
+      summary: 获取产品详情
+      description: 根据产品ID获取完整的产品详细信息
+      operationId: getProductById
+      parameters:
+        - name: id
+          in: path
+          description: 产品ID
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: 成功获取产品详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetailDTO'
+              example:
+                id: 1
+                name: "iPhone 15 Pro"
+                category: "电子产品"
+                price: 8999.00
+                stockStatus: "IN_STOCK"
+                description: "最新款iPhone，配备A17 Pro芯片，钛金属机身，支持Action Button"
+                specifications:
+                  brand: "Apple"
+                  model: "iPhone 15 Pro"
+                  storage: "256GB"
+                  color: "钛金属原色"
+                  warranty: "1年保修"
+                imageUrl: "https://example.com/iphone15.jpg"
+                stockQuantity: 50
+                supplierInfo: "Apple官方授权经销商"
+                createdAt: "2025-09-28T10:00:00"
+                updatedAt: "2025-09-28T10:00:00"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /products/categories:
+    get:
+      summary: 获取产品分类列表
+      description: 获取所有可用的产品分类
+      operationId: getCategories
+      responses:
+        '200':
+          description: 成功获取分类列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+              example:
+                - "电子产品"
+                - "服装"
+                - "家居用品"
+                - "图书"
+                - "体育用品"
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  schemas:
+    ProductListDTO:
+      type: object
+      description: 产品列表项数据传输对象
+      required:
+        - id
+        - name
+        - category
+        - price
+        - stockStatus
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 产品唯一标识
+          example: 1
+        name:
+          type: string
+          description: 产品名称
+          minLength: 1
+          maxLength: 100
+          example: "iPhone 15 Pro"
+        category:
+          type: string
+          description: 产品分类
+          minLength: 1
+          maxLength: 50
+          example: "电子产品"
+        price:
+          type: number
+          format: decimal
+          description: 产品价格
+          minimum: 0
+          example: 8999.00
+        stockStatus:
+          type: string
+          description: 库存状态
+          enum: [IN_STOCK, OUT_OF_STOCK]
+          example: "IN_STOCK"
+        imageUrl:
+          type: string
+          format: uri
+          description: 产品图片URL
+          nullable: true
+          example: "https://example.com/iphone15.jpg"
+
+    ProductDetailDTO:
+      type: object
+      description: 产品详情数据传输对象
+      required:
+        - id
+        - name
+        - category
+        - price
+        - stockStatus
+        - stockQuantity
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 产品唯一标识
+          example: 1
+        name:
+          type: string
+          description: 产品名称
+          minLength: 1
+          maxLength: 100
+          example: "iPhone 15 Pro"
+        category:
+          type: string
+          description: 产品分类
+          minLength: 1
+          maxLength: 50
+          example: "电子产品"
+        price:
+          type: number
+          format: decimal
+          description: 产品价格
+          minimum: 0
+          example: 8999.00
+        stockStatus:
+          type: string
+          description: 库存状态
+          enum: [IN_STOCK, OUT_OF_STOCK]
+          example: "IN_STOCK"
+        description:
+          type: string
+          description: 产品描述
+          maxLength: 1000
+          nullable: true
+          example: "最新款iPhone，配备A17 Pro芯片"
+        specifications:
+          type: object
+          description: 产品规格（JSON对象）
+          nullable: true
+          example:
+            brand: "Apple"
+            model: "iPhone 15 Pro"
+            storage: "256GB"
+        imageUrl:
+          type: string
+          format: uri
+          description: 产品图片URL
+          nullable: true
+          example: "https://example.com/iphone15.jpg"
+        stockQuantity:
+          type: integer
+          description: 库存数量
+          minimum: 0
+          example: 50
+        supplierInfo:
+          type: string
+          description: 供应商信息
+          maxLength: 500
+          nullable: true
+          example: "Apple官方授权经销商"
+        createdAt:
+          type: string
+          format: date-time
+          description: 创建时间
+          example: "2025-09-28T10:00:00"
+        updatedAt:
+          type: string
+          format: date-time
+          description: 更新时间
+          example: "2025-09-28T10:00:00"
+
+    ErrorResponse:
+      type: object
+      description: 错误响应对象
+      required:
+        - timestamp
+        - status
+        - error
+        - path
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          description: 错误发生时间
+        status:
+          type: integer
+          description: HTTP状态码
+        error:
+          type: string
+          description: 错误类型
+        message:
+          type: string
+          description: 错误详细信息
+        path:
+          type: string
+          description: 请求路径
+
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2025-09-28T10:00:00"
+            status: 400
+            error: "Bad Request"
+            message: "Invalid parameter: page must be >= 0"
+            path: "/products"
+
+    NotFound:
+      description: 资源未找到
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2025-09-28T10:00:00"
+            status: 404
+            error: "Not Found"
+            message: "Product with id 999 not found"
+            path: "/products/999"
+
+    InternalServerError:
+      description: 服务器内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2025-09-28T10:00:00"
+            status: 500
+            error: "Internal Server Error"
+            message: "Database connection failed"
+            path: "/products"
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: 页码（从0开始）
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+    SizeParam:
+      name: size
+      in: query
+      description: 每页大小
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
