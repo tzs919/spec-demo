@@ -1,0 +1,312 @@
+openapi: 3.0.3
+info:
+  title: 产品管理API - 添加功能
+  description: 产品添加功能的API规范
+  version: 1.0.0
+  contact:
+    name: 产品展示系统
+    url: http://localhost:8080
+
+servers:
+  - url: http://localhost:8080
+    description: 开发环境
+
+paths:
+  /api/products:
+    post:
+      summary: 创建新产品
+      description: 添加新产品到系统中，包括基本信息和可选的图片上传
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - name
+                - category
+                - price
+                - stockStatus
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: 产品名称，必须全局唯一
+                  example: "iPhone 15 Pro"
+                category:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: 产品类别
+                  example: "电子产品"
+                price:
+                  type: number
+                  format: decimal
+                  minimum: 0.01
+                  maximum: 999999999.99
+                  multipleOf: 0.01
+                  description: 产品价格，必须大于0，支持2位小数
+                  example: 999.99
+                description:
+                  type: string
+                  maxLength: 2000
+                  description: 产品详细描述（可选）
+                  example: "最新款iPhone，具有先进的摄像头系统"
+                stockStatus:
+                  type: string
+                  enum: [IN_STOCK, OUT_OF_STOCK]
+                  description: 库存状态
+                  example: "IN_STOCK"
+                image:
+                  type: string
+                  format: binary
+                  description: 产品图片文件（可选），支持JPG/PNG，最大2MB
+      responses:
+        '201':
+          description: 产品创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+              example:
+                id: 123
+                name: "iPhone 15 Pro"
+                category: "电子产品"
+                price: 999.99
+                description: "最新款iPhone，具有先进的摄像头系统"
+                stockStatus: "IN_STOCK"
+                imageUrl: "/uploads/images/20251229_123456_iphone15pro.jpg"
+                createdAt: "2025-09-29T10:30:00Z"
+                updatedAt: "2025-09-29T10:30:00Z"
+        '400':
+          description: 请求数据无效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                validation_error:
+                  summary: 验证错误
+                  value:
+                    error: "VALIDATION_FAILED"
+                    message: "请求数据验证失败"
+                    details:
+                      - field: "name"
+                        message: "产品名称不能为空"
+                      - field: "price"
+                        message: "价格必须大于0"
+                image_too_large:
+                  summary: 图片过大
+                  value:
+                    error: "FILE_TOO_LARGE"
+                    message: "图片文件大小不能超过2MB"
+                    details:
+                      - field: "image"
+                        message: "文件大小: 3.2MB，最大允许: 2MB"
+        '409':
+          description: 产品名称已存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "DUPLICATE_NAME"
+                message: "产品名称已存在"
+                details:
+                  - field: "name"
+                    message: "产品名称 'iPhone 15 Pro' 已存在，请使用不同的名称"
+        '413':
+          description: 文件过大
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "PAYLOAD_TOO_LARGE"
+                message: "上传文件过大"
+        '415':
+          description: 不支持的文件类型
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "UNSUPPORTED_MEDIA_TYPE"
+                message: "仅支持JPG和PNG图片格式"
+        '500':
+          description: 服务器内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "INTERNAL_ERROR"
+                message: "服务器处理请求时发生错误"
+
+    get:
+      summary: 获取产品列表
+      description: 获取所有产品的列表（现有功能，用于验证新产品可见性）
+      operationId: getProducts
+      responses:
+        '200':
+          description: 产品列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductResponse'
+
+  /api/products/{id}:
+    get:
+      summary: 获取产品详情
+      description: 根据ID获取单个产品的详细信息（现有功能）
+      operationId: getProductById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: 产品ID
+      responses:
+        '200':
+          description: 产品详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '404':
+          description: 产品不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/products/validate-name:
+    get:
+      summary: 验证产品名称可用性
+      description: 检查产品名称是否已存在，用于前端实时验证
+      operationId: validateProductName
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+          description: 要验证的产品名称
+      responses:
+        '200':
+          description: 名称可用性检查结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available:
+                    type: boolean
+                    description: 名称是否可用
+                  name:
+                    type: string
+                    description: 被检查的名称
+              example:
+                available: false
+                name: "iPhone 15 Pro"
+
+components:
+  schemas:
+    ProductResponse:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - price
+        - stockStatus
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 产品唯一标识
+          example: 123
+        name:
+          type: string
+          description: 产品名称
+          example: "iPhone 15 Pro"
+        category:
+          type: string
+          description: 产品类别
+          example: "电子产品"
+        price:
+          type: number
+          format: decimal
+          description: 产品价格
+          example: 999.99
+        description:
+          type: string
+          nullable: true
+          description: 产品描述
+          example: "最新款iPhone，具有先进的摄像头系统"
+        stockStatus:
+          type: string
+          enum: [IN_STOCK, OUT_OF_STOCK]
+          description: 库存状态
+          example: "IN_STOCK"
+        imageUrl:
+          type: string
+          nullable: true
+          description: 产品图片访问URL
+          example: "/uploads/images/20251229_123456_iphone15pro.jpg"
+        createdAt:
+          type: string
+          format: date-time
+          description: 创建时间
+          example: "2025-09-29T10:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: 更新时间
+          example: "2025-09-29T10:30:00Z"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: 错误代码
+          example: "VALIDATION_FAILED"
+        message:
+          type: string
+          description: 错误消息
+          example: "请求数据验证失败"
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                description: 出错的字段名
+              message:
+                type: string
+                description: 字段错误信息
+          description: 详细错误信息
+          example:
+            - field: "name"
+              message: "产品名称不能为空"
+
+  securitySchemes: {}
+
+security: []
+
+tags:
+  - name: products
+    description: 产品管理相关接口
