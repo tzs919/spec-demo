@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 产品分页功能集成测试
  * 验证分页参数处理和分页结果的正确性
  */
-@SpringBootTest
+@SpringBootTest(classes = com.example.productdisplay.ProductDisplayApplication.class)
 @AutoConfigureMockMvc
 public class ProductPaginationTest {
 
@@ -30,7 +30,7 @@ public class ProductPaginationTest {
     @Test
     public void testPagination_FirstPage_ReturnsCorrectPageInfo() throws Exception {
         // 测试第一页
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("page", "0")
                         .param("size", "10")
                         .contentType(MediaType.APPLICATION_JSON))
@@ -56,7 +56,7 @@ public class ProductPaginationTest {
     @Test
     public void testPagination_MiddlePage_ReturnsCorrectPageInfo() throws Exception {
         // 先获取总页数
-        MvcResult firstResult = mockMvc.perform(get("/products")
+        MvcResult firstResult = mockMvc.perform(get("/api/products")
                         .param("size", "10"))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -68,7 +68,7 @@ public class ProductPaginationTest {
         if (totalPages > 2) {
             // 测试中间页
             int middlePage = totalPages / 2;
-            MvcResult result = mockMvc.perform(get("/products")
+            MvcResult result = mockMvc.perform(get("/api/products")
                             .param("page", String.valueOf(middlePage))
                             .param("size", "10")
                             .contentType(MediaType.APPLICATION_JSON))
@@ -91,7 +91,7 @@ public class ProductPaginationTest {
     @Test
     public void testPagination_LastPage_ReturnsCorrectPageInfo() throws Exception {
         // 先获取总页数
-        MvcResult firstResult = mockMvc.perform(get("/products")
+        MvcResult firstResult = mockMvc.perform(get("/api/products")
                         .param("size", "10"))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -103,7 +103,7 @@ public class ProductPaginationTest {
         if (totalPages > 1) {
             // 测试最后一页
             int lastPage = totalPages - 1;
-            MvcResult result = mockMvc.perform(get("/products")
+            MvcResult result = mockMvc.perform(get("/api/products")
                             .param("page", String.valueOf(lastPage))
                             .param("size", "10")
                             .contentType(MediaType.APPLICATION_JSON))
@@ -135,7 +135,7 @@ public class ProductPaginationTest {
         int[] pageSizes = {5, 10, 20, 50};
 
         for (int size : pageSizes) {
-            MvcResult result = mockMvc.perform(get("/products")
+            MvcResult result = mockMvc.perform(get("/api/products")
                             .param("page", "0")
                             .param("size", String.valueOf(size))
                             .contentType(MediaType.APPLICATION_JSON))
@@ -158,13 +158,13 @@ public class ProductPaginationTest {
     @Test
     public void testPagination_TotalElementsConsistency() throws Exception {
         // 测试总元素数在不同页面间的一致性
-        MvcResult result1 = mockMvc.perform(get("/products")
+        MvcResult result1 = mockMvc.perform(get("/api/products")
                         .param("page", "0")
                         .param("size", "10"))
                 .andExpect(status().isOk())
                 .andReturn();
 
-        MvcResult result2 = mockMvc.perform(get("/products")
+        MvcResult result2 = mockMvc.perform(get("/api/products")
                         .param("page", "0")
                         .param("size", "20"))
                 .andExpect(status().isOk())
@@ -186,7 +186,7 @@ public class ProductPaginationTest {
     @Test
     public void testPagination_PageBoundaryValidation() throws Exception {
         // 测试超出范围的页码
-        MvcResult firstResult = mockMvc.perform(get("/products"))
+        MvcResult firstResult = mockMvc.perform(get("/api/products"))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -195,7 +195,7 @@ public class ProductPaginationTest {
         int totalPages = firstNode.get("totalPages").asInt();
 
         // 测试超出最大页码
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("page", String.valueOf(totalPages))
                         .param("size", "10")
                         .contentType(MediaType.APPLICATION_JSON))
@@ -207,7 +207,7 @@ public class ProductPaginationTest {
     @Test
     public void testPagination_MaxPageSizeLimit() throws Exception {
         // 测试最大页大小限制（100）
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("page", "0")
                         .param("size", "100")
                         .contentType(MediaType.APPLICATION_JSON))
@@ -215,7 +215,7 @@ public class ProductPaginationTest {
                 .andExpect(jsonPath("$.size").value(100));
 
         // 测试超过最大页大小
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("page", "0")
                         .param("size", "101")
                         .contentType(MediaType.APPLICATION_JSON))
@@ -225,7 +225,7 @@ public class ProductPaginationTest {
     @Test
     public void testPagination_DefaultValues() throws Exception {
         // 测试默认分页参数
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.number").value(0))  // 默认页码0
@@ -243,14 +243,14 @@ public class ProductPaginationTest {
     @Test
     public void testPagination_WithFiltersConsistency() throws Exception {
         // 测试分页与筛选条件结合的一致性
-        MvcResult result1 = mockMvc.perform(get("/products")
+        MvcResult result1 = mockMvc.perform(get("/api/products")
                         .param("category", "电子产品")
                         .param("page", "0")
                         .param("size", "5"))
                 .andExpect(status().isOk())
                 .andReturn();
 
-        MvcResult result2 = mockMvc.perform(get("/products")
+        MvcResult result2 = mockMvc.perform(get("/api/products")
                         .param("category", "电子产品")
                         .param("page", "0")
                         .param("size", "10"))

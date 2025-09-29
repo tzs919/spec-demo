@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * GET /products API契约测试
  * 根据OpenAPI规范验证产品列表接口
  */
-@SpringBootTest
+@SpringBootTest(classes = com.example.productdisplay.ProductDisplayApplication.class)
 @AutoConfigureMockMvc
 public class ProductApiTest {
 
@@ -31,7 +31,7 @@ public class ProductApiTest {
     @Test
     public void testGetProducts_DefaultParameters_ReturnsPagedResults() throws Exception {
         // 测试默认参数的产品列表查询
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -64,7 +64,7 @@ public class ProductApiTest {
     @Test
     public void testGetProducts_WithPagination_ReturnsCorrectPage() throws Exception {
         // 测试分页参数
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("page", "1")
                         .param("size", "5")
                         .contentType(MediaType.APPLICATION_JSON))
@@ -77,14 +77,14 @@ public class ProductApiTest {
     @Test
     public void testGetProducts_WithCategoryFilter_ReturnsFilteredResults() throws Exception {
         // 测试分类筛选
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("category", "电子产品")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isArray());
 
         // 如果有结果，验证分类字段
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("category", "电子产品"))
                 .andReturn();
 
@@ -100,7 +100,7 @@ public class ProductApiTest {
     @Test
     public void testGetProducts_WithStockStatusFilter_ReturnsFilteredResults() throws Exception {
         // 测试库存状态筛选
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("stockStatus", "IN_STOCK")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -110,25 +110,25 @@ public class ProductApiTest {
     @Test
     public void testGetProducts_InvalidPageParameter_ReturnsBadRequest() throws Exception {
         // 测试无效的page参数
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("page", "-1")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").exists())
                 .andExpect(jsonPath("$.message").exists())
-                .andExpect(jsonPath("$.path").value("/products"));
+                .andExpect(jsonPath("$.path").value("/api/products"));
     }
 
     @Test
     public void testGetProducts_InvalidSizeParameter_ReturnsBadRequest() throws Exception {
         // 测试无效的size参数
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("size", "0")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
 
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("size", "101")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
@@ -137,7 +137,7 @@ public class ProductApiTest {
     @Test
     public void testGetProducts_InvalidStockStatus_ReturnsBadRequest() throws Exception {
         // 测试无效的stockStatus参数
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("stockStatus", "INVALID_STATUS")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
@@ -148,7 +148,7 @@ public class ProductApiTest {
         // 测试响应时间要求（<200ms）
         long startTime = System.currentTimeMillis();
 
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
 

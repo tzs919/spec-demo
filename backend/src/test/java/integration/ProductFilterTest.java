@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 产品筛选功能集成测试
  * 验证分类筛选和库存状态筛选功能
  */
-@SpringBootTest
+@SpringBootTest(classes = com.example.productdisplay.ProductDisplayApplication.class)
 @AutoConfigureMockMvc
 public class ProductFilterTest {
 
@@ -33,7 +33,7 @@ public class ProductFilterTest {
         String[] categories = {"电子产品", "服装", "家居用品", "图书", "体育用品"};
 
         for (String category : categories) {
-            MvcResult result = mockMvc.perform(get("/products")
+            MvcResult result = mockMvc.perform(get("/api/products")
                             .param("category", category)
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk())
@@ -56,7 +56,7 @@ public class ProductFilterTest {
     @Test
     public void testCategoryFilter_NonExistentCategory_ReturnsEmptyResults() throws Exception {
         // 测试不存在的分类
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("category", "不存在的分类")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -74,7 +74,7 @@ public class ProductFilterTest {
     @Test
     public void testStockStatusFilter_InStock_ReturnsInStockProducts() throws Exception {
         // 测试有货产品筛选
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("stockStatus", "IN_STOCK")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -96,7 +96,7 @@ public class ProductFilterTest {
     @Test
     public void testStockStatusFilter_OutOfStock_ReturnsOutOfStockProducts() throws Exception {
         // 测试缺货产品筛选
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("stockStatus", "OUT_OF_STOCK")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -118,7 +118,7 @@ public class ProductFilterTest {
     @Test
     public void testStockStatusFilter_InvalidStatus_ReturnsBadRequest() throws Exception {
         // 测试无效的库存状态
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("stockStatus", "INVALID_STATUS")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
@@ -130,7 +130,7 @@ public class ProductFilterTest {
     @Test
     public void testCombinedFilters_CategoryAndStockStatus_ReturnsCorrectResults() throws Exception {
         // 测试分类和库存状态组合筛选
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("category", "电子产品")
                         .param("stockStatus", "IN_STOCK")
                         .contentType(MediaType.APPLICATION_JSON))
@@ -157,7 +157,7 @@ public class ProductFilterTest {
     @Test
     public void testFiltersWithPagination_MaintainsFilteredResults() throws Exception {
         // 测试筛选与分页的结合
-        MvcResult page1Result = mockMvc.perform(get("/products")
+        MvcResult page1Result = mockMvc.perform(get("/api/products")
                         .param("category", "电子产品")
                         .param("page", "0")
                         .param("size", "5")
@@ -165,7 +165,7 @@ public class ProductFilterTest {
                 .andExpect(status().isOk())
                 .andReturn();
 
-        MvcResult page2Result = mockMvc.perform(get("/products")
+        MvcResult page2Result = mockMvc.perform(get("/api/products")
                         .param("category", "电子产品")
                         .param("page", "1")
                         .param("size", "5")
@@ -211,7 +211,7 @@ public class ProductFilterTest {
     @Test
     public void testCategoryFilter_CaseInsensitive() throws Exception {
         // 测试分类筛选是否区分大小写（根据业务需求调整）
-        MvcResult result1 = mockMvc.perform(get("/products")
+        MvcResult result1 = mockMvc.perform(get("/api/products")
                         .param("category", "电子产品"))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -228,16 +228,16 @@ public class ProductFilterTest {
     @Test
     public void testFilterResultsConsistency() throws Exception {
         // 测试筛选结果的一致性
-        MvcResult resultAll = mockMvc.perform(get("/products"))
+        MvcResult resultAll = mockMvc.perform(get("/api/products"))
                 .andExpect(status().isOk())
                 .andReturn();
 
-        MvcResult resultInStock = mockMvc.perform(get("/products")
+        MvcResult resultInStock = mockMvc.perform(get("/api/products")
                         .param("stockStatus", "IN_STOCK"))
                 .andExpect(status().isOk())
                 .andReturn();
 
-        MvcResult resultOutOfStock = mockMvc.perform(get("/products")
+        MvcResult resultOutOfStock = mockMvc.perform(get("/api/products")
                         .param("stockStatus", "OUT_OF_STOCK"))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -262,7 +262,7 @@ public class ProductFilterTest {
     @Test
     public void testEmptyFilterParameter() throws Exception {
         // 测试空的筛选参数
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("category", "")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())

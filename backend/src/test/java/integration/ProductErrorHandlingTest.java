@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 产品API错误处理集成测试
  * 验证各种异常情况的错误响应格式和状态码
  */
-@SpringBootTest
+@SpringBootTest(classes = com.example.productdisplay.ProductDisplayApplication.class)
 @AutoConfigureMockMvc
 public class ProductErrorHandlingTest {
 
@@ -30,7 +30,7 @@ public class ProductErrorHandlingTest {
     @Test
     public void testBadRequest_InvalidPageParameter() throws Exception {
         // 测试400错误：无效的page参数
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("page", "-1")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
@@ -52,20 +52,20 @@ public class ProductErrorHandlingTest {
         assert jsonNode.has("path") : "错误响应应包含path字段";
 
         String path = jsonNode.get("path").asText();
-        assert path.equals("/products") : "path字段应为请求路径";
+        assert path.equals("/api/products") : "path字段应为请求路径";
     }
 
     @Test
     public void testBadRequest_InvalidSizeParameter() throws Exception {
         // 测试400错误：无效的size参数
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("size", "0")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").exists());
 
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("size", "101")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
@@ -75,7 +75,7 @@ public class ProductErrorHandlingTest {
     @Test
     public void testBadRequest_InvalidStockStatus() throws Exception {
         // 测试400错误：无效的库存状态枚举值
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("stockStatus", "INVALID_STATUS")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
@@ -95,14 +95,14 @@ public class ProductErrorHandlingTest {
     @Test
     public void testNotFound_NonExistentProductId() throws Exception {
         // 测试404错误：产品不存在
-        MvcResult result = mockMvc.perform(get("/products/99999")
+        MvcResult result = mockMvc.perform(get("/api/products/99999")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").exists())
                 .andExpect(jsonPath("$.message").exists())
-                .andExpect(jsonPath("$.path").value("/products/99999"))
+                .andExpect(jsonPath("$.path").value("/api/products/99999"))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andReturn();
 
@@ -118,11 +118,11 @@ public class ProductErrorHandlingTest {
     @Test
     public void testBadRequest_InvalidProductIdFormat() throws Exception {
         // 测试400错误：无效的产品ID格式
-        MvcResult result = mockMvc.perform(get("/products/invalid-id")
+        MvcResult result = mockMvc.perform(get("/api/products/invalid-id")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.path").value("/products/invalid-id"))
+                .andExpect(jsonPath("$.path").value("/api/products/invalid-id"))
                 .andReturn();
 
         String content = result.getResponse().getContentAsString();
@@ -138,35 +138,35 @@ public class ProductErrorHandlingTest {
     @Test
     public void testBadRequest_NegativeProductId() throws Exception {
         // 测试400错误：负数产品ID
-        mockMvc.perform(get("/products/-1")
+        mockMvc.perform(get("/api/products/-1")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.path").value("/products/-1"));
+                .andExpect(jsonPath("$.path").value("/api/products/-1"));
     }
 
     @Test
     public void testBadRequest_ZeroProductId() throws Exception {
         // 测试400错误：零值产品ID
-        mockMvc.perform(get("/products/0")
+        mockMvc.perform(get("/api/products/0")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.path").value("/products/0"));
+                .andExpect(jsonPath("$.path").value("/api/products/0"));
     }
 
     @Test
     public void testErrorResponseFormat_ConsistentStructure() throws Exception {
         // 测试错误响应格式的一致性
         MvcResult[] results = {
-                mockMvc.perform(get("/products")
+                mockMvc.perform(get("/api/products")
                                 .param("page", "-1"))
                         .andExpect(status().isBadRequest())
                         .andReturn(),
-                mockMvc.perform(get("/products/99999"))
+                mockMvc.perform(get("/api/products/99999"))
                         .andExpect(status().isNotFound())
                         .andReturn(),
-                mockMvc.perform(get("/products")
+                mockMvc.perform(get("/api/products")
                                 .param("stockStatus", "INVALID"))
                         .andExpect(status().isBadRequest())
                         .andReturn()
@@ -196,7 +196,7 @@ public class ProductErrorHandlingTest {
     @Test
     public void testErrorHandling_MultipleInvalidParameters() throws Exception {
         // 测试多个无效参数的错误处理
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("page", "-1")
                         .param("size", "0")
                         .param("stockStatus", "INVALID")
@@ -220,7 +220,7 @@ public class ProductErrorHandlingTest {
     @Test
     public void testErrorHandling_UnsupportedMediaType() throws Exception {
         // 测试不支持的媒体类型（虽然GET请求通常不涉及，但为了完整性）
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .contentType(MediaType.TEXT_PLAIN))
                 .andExpect(status().isOk()); // GET请求应该忽略Content-Type
     }
@@ -249,7 +249,7 @@ public class ProductErrorHandlingTest {
         // 测试过长的参数值
         String longCategory = "a".repeat(1000); // 超过分类名称50字符限制
 
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("category", longCategory)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk()) // 可能仍返回200但无结果
@@ -275,7 +275,7 @@ public class ProductErrorHandlingTest {
         };
 
         for (String category : specialCategories) {
-            MvcResult result = mockMvc.perform(get("/products")
+            MvcResult result = mockMvc.perform(get("/api/products")
                             .param("category", category)
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk()) // 应该安全处理，返回空结果

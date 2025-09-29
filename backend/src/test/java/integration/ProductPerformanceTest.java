@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 产品API性能测试
  * 验证API响应时间<200ms的性能要求
  */
-@SpringBootTest
+@SpringBootTest(classes = com.example.productdisplay.ProductDisplayApplication.class)
 @AutoConfigureMockMvc
 public class ProductPerformanceTest {
 
@@ -37,14 +37,14 @@ public class ProductPerformanceTest {
 
         // 预热请求
         for (int i = 0; i < 3; i++) {
-            mockMvc.perform(get("/products")).andExpect(status().isOk());
+            mockMvc.perform(get("/api/products")).andExpect(status().isOk());
         }
 
         // 性能测试
         for (int i = 0; i < PERFORMANCE_TEST_ITERATIONS; i++) {
             long startTime = System.currentTimeMillis();
 
-            mockMvc.perform(get("/products")
+            mockMvc.perform(get("/api/products")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk());
 
@@ -91,14 +91,14 @@ public class ProductPerformanceTest {
 
         // 预热请求
         for (int i = 0; i < 3; i++) {
-            mockMvc.perform(get("/products/1")).andExpect(status().isOk());
+            mockMvc.perform(get("/api/products/1")).andExpect(status().isOk());
         }
 
         // 性能测试
         for (int i = 0; i < PERFORMANCE_TEST_ITERATIONS; i++) {
             long startTime = System.currentTimeMillis();
 
-            mockMvc.perform(get("/products/1")
+            mockMvc.perform(get("/api/products/1")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk());
 
@@ -124,14 +124,14 @@ public class ProductPerformanceTest {
 
         // 预热请求
         for (int i = 0; i < 3; i++) {
-            mockMvc.perform(get("/products/categories")).andExpect(status().isOk());
+            mockMvc.perform(get("/api/products/categories")).andExpect(status().isOk());
         }
 
         // 性能测试
         for (int i = 0; i < PERFORMANCE_TEST_ITERATIONS; i++) {
             long startTime = System.currentTimeMillis();
 
-            mockMvc.perform(get("/products/categories")
+            mockMvc.perform(get("/api/products/categories")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk());
 
@@ -164,7 +164,7 @@ public class ProductPerformanceTest {
                 try {
                     long startTime = System.currentTimeMillis();
 
-                    mockMvc.perform(get("/products")
+                    mockMvc.perform(get("/api/products")
                                     .contentType(MediaType.APPLICATION_JSON))
                             .andExpect(status().isOk());
 
@@ -216,7 +216,7 @@ public class ProductPerformanceTest {
             for (int i = 0; i < 5; i++) {
                 long startTime = System.currentTimeMillis();
 
-                mockMvc.perform(get("/products")
+                mockMvc.perform(get("/api/products")
                                 .param("size", String.valueOf(pageSize))
                                 .contentType(MediaType.APPLICATION_JSON))
                         .andExpect(status().isOk());
@@ -274,7 +274,7 @@ public class ProductPerformanceTest {
 
         // 执行大量请求
         for (int i = 0; i < 100; i++) {
-            mockMvc.perform(get("/products")
+            mockMvc.perform(get("/api/products")
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk());
 

@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * GET /products/{id} API契约测试
  * 根据OpenAPI规范验证产品详情接口
  */
-@SpringBootTest
+@SpringBootTest(classes = com.example.productdisplay.ProductDisplayApplication.class)
 @AutoConfigureMockMvc
 public class ProductDetailApiTest {
 
@@ -30,7 +30,7 @@ public class ProductDetailApiTest {
     @Test
     public void testGetProductById_ValidId_ReturnsProductDetail() throws Exception {
         // 测试有效ID的产品详情查询
-        MvcResult result = mockMvc.perform(get("/products/1")
+        MvcResult result = mockMvc.perform(get("/api/products/1")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -74,7 +74,7 @@ public class ProductDetailApiTest {
     @Test
     public void testGetProductById_ValidIdWithOptionalFields_ReturnsCompleteDetail() throws Exception {
         // 测试包含可选字段的产品详情
-        MvcResult result = mockMvc.perform(get("/products/1")
+        MvcResult result = mockMvc.perform(get("/api/products/1")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -107,19 +107,19 @@ public class ProductDetailApiTest {
     @Test
     public void testGetProductById_NonExistentId_ReturnsNotFound() throws Exception {
         // 测试不存在的产品ID
-        mockMvc.perform(get("/products/999")
+        mockMvc.perform(get("/api/products/999")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").exists())
                 .andExpect(jsonPath("$.message").exists())
-                .andExpect(jsonPath("$.path").value("/products/999"));
+                .andExpect(jsonPath("$.path").value("/api/products/999"));
     }
 
     @Test
     public void testGetProductById_InvalidIdFormat_ReturnsBadRequest() throws Exception {
         // 测试无效的ID格式
-        mockMvc.perform(get("/products/invalid")
+        mockMvc.perform(get("/api/products/invalid")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
@@ -129,7 +129,7 @@ public class ProductDetailApiTest {
     @Test
     public void testGetProductById_ZeroId_ReturnsBadRequest() throws Exception {
         // 测试ID为0的情况
-        mockMvc.perform(get("/products/0")
+        mockMvc.perform(get("/api/products/0")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
     }
@@ -137,7 +137,7 @@ public class ProductDetailApiTest {
     @Test
     public void testGetProductById_NegativeId_ReturnsBadRequest() throws Exception {
         // 测试负数ID
-        mockMvc.perform(get("/products/-1")
+        mockMvc.perform(get("/api/products/-1")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
     }
@@ -147,7 +147,7 @@ public class ProductDetailApiTest {
         // 测试响应时间要求（<200ms）
         long startTime = System.currentTimeMillis();
 
-        mockMvc.perform(get("/products/1")
+        mockMvc.perform(get("/api/products/1")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
 
@@ -158,7 +158,7 @@ public class ProductDetailApiTest {
     @Test
     public void testGetProductById_DataConsistency_ValidatesBusinessRules() throws Exception {
         // 测试业务规则一致性
-        MvcResult result = mockMvc.perform(get("/products/1"))
+        MvcResult result = mockMvc.perform(get("/api/products/1"))
                 .andExpect(status().isOk())
                 .andReturn();
 

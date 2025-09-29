@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * GET /products/categories API契约测试
  * 根据OpenAPI规范验证产品分类接口
  */
-@SpringBootTest
+@SpringBootTest(classes = com.example.productdisplay.ProductDisplayApplication.class)
 @AutoConfigureMockMvc
 public class ProductCategoriesApiTest {
 
@@ -30,7 +30,7 @@ public class ProductCategoriesApiTest {
     @Test
     public void testGetCategories_ReturnsStringArray() throws Exception {
         // 测试分类列表接口返回字符串数组
-        MvcResult result = mockMvc.perform(get("/products/categories")
+        MvcResult result = mockMvc.perform(get("/api/products/categories")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -55,7 +55,7 @@ public class ProductCategoriesApiTest {
     @Test
     public void testGetCategories_ContainsExpectedCategories() throws Exception {
         // 测试分类列表包含预期的分类
-        MvcResult result = mockMvc.perform(get("/products/categories"))
+        MvcResult result = mockMvc.perform(get("/api/products/categories"))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -87,7 +87,7 @@ public class ProductCategoriesApiTest {
     @Test
     public void testGetCategories_NoDuplicateCategories() throws Exception {
         // 测试分类列表无重复项
-        MvcResult result = mockMvc.perform(get("/products/categories"))
+        MvcResult result = mockMvc.perform(get("/api/products/categories"))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -111,7 +111,7 @@ public class ProductCategoriesApiTest {
         // 测试响应时间要求（<200ms）
         long startTime = System.currentTimeMillis();
 
-        mockMvc.perform(get("/products/categories")
+        mockMvc.perform(get("/api/products/categories")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
 
@@ -122,7 +122,7 @@ public class ProductCategoriesApiTest {
     @Test
     public void testGetCategories_ReturnsNonEmptyArray() throws Exception {
         // 测试分类列表非空
-        MvcResult result = mockMvc.perform(get("/products/categories"))
+        MvcResult result = mockMvc.perform(get("/api/products/categories"))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -136,7 +136,7 @@ public class ProductCategoriesApiTest {
     @Test
     public void testGetCategories_CategoryNamesFormat() throws Exception {
         // 测试分类名称格式
-        MvcResult result = mockMvc.perform(get("/products/categories"))
+        MvcResult result = mockMvc.perform(get("/api/products/categories"))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -162,7 +162,7 @@ public class ProductCategoriesApiTest {
     @Test
     public void testGetCategories_SortedAlphabetically() throws Exception {
         // 测试分类列表是否按字母顺序排序（可选要求）
-        MvcResult result = mockMvc.perform(get("/products/categories"))
+        MvcResult result = mockMvc.perform(get("/api/products/categories"))
                 .andExpect(status().isOk())
                 .andReturn();
 

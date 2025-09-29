@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 产品API边界条件测试
  * 验证空数据、边界值、异常情况的处理
  */
-@SpringBootTest
+@SpringBootTest(classes = com.example.productdisplay.ProductDisplayApplication.class)
 @AutoConfigureMockMvc
 public class ProductBoundaryTest {
 
@@ -33,7 +33,7 @@ public class ProductBoundaryTest {
         // 在实际的100条数据初始化场景下，可以通过特殊的测试配置来模拟
 
         // 测试超出数据范围的页码，应返回空结果
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("page", "1000") // 远超出实际页数
                         .param("size", "20")
                         .contentType(MediaType.APPLICATION_JSON))
@@ -55,7 +55,7 @@ public class ProductBoundaryTest {
         // 测试分页参数的边界值
 
         // 测试最大整数值作为page参数
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("page", String.valueOf(Integer.MAX_VALUE))
                         .param("size", "20")
                         .contentType(MediaType.APPLICATION_JSON))
@@ -63,7 +63,7 @@ public class ProductBoundaryTest {
                 .andExpect(jsonPath("$.content").isEmpty());
 
         // 测试最大允许的size参数
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("page", "0")
                         .param("size", "100") // 最大允许值
                         .contentType(MediaType.APPLICATION_JSON))
@@ -76,7 +76,7 @@ public class ProductBoundaryTest {
         // 测试最小有效值
 
         // 最小页码
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("page", "0")
                         .param("size", "1") // 最小页大小
                         .contentType(MediaType.APPLICATION_JSON))
@@ -90,13 +90,13 @@ public class ProductBoundaryTest {
         // 测试产品ID的边界值
 
         // 测试ID = 1（最小有效ID）
-        mockMvc.perform(get("/products/1")
+        mockMvc.perform(get("/api/products/1")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1));
 
         // 测试超大ID值
-        mockMvc.perform(get("/products/" + Long.MAX_VALUE)
+        mockMvc.perform(get("/api/products/" + Long.MAX_VALUE)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
@@ -120,7 +120,7 @@ public class ProductBoundaryTest {
         };
 
         for (String specialChar : specialCharacters) {
-            MvcResult result = mockMvc.perform(get("/products")
+            MvcResult result = mockMvc.perform(get("/api/products")
                             .param("category", specialChar)
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk())
@@ -143,7 +143,7 @@ public class ProductBoundaryTest {
 
         String veryLongCategory = "a".repeat(10000); // 10KB的字符串
 
-        MvcResult result = mockMvc.perform(get("/products")
+        MvcResult result = mockMvc.perform(get("/api/products")
                         .param("category", veryLongCategory)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk()) // 应该安全处理，不崩溃
@@ -171,7 +171,7 @@ public class ProductBoundaryTest {
         };
 
         for (String unicodeCategory : unicodeTests) {
-            MvcResult result = mockMvc.perform(get("/products")
+            MvcResult result = mockMvc.perform(get("/api/products")
                             .param("category", unicodeCategory)
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk())
@@ -198,7 +198,7 @@ public class ProductBoundaryTest {
         };
 
         for (long testId : testIds) {
-            mockMvc.perform(get("/products/" + testId)
+            mockMvc.perform(get("/api/products/" + testId)
                             .contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isNotFound()) // 这些ID不存在
                     .andExpect(jsonPath("$.status").value(404));
@@ -210,12 +210,12 @@ public class ProductBoundaryTest {
         // 测试格式错误的请求
 
         // URL中包含特殊字符
-        mockMvc.perform(get("/products/%2E%2E%2F%2E%2E%2Fetc%2Fpasswd") // "../../../etc/passwd"
+        mockMvc.perform(get("/api/products/%2E%2E%2F%2E%2E%2Fetc%2Fpasswd") // "../../../etc/passwd"
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
 
         // 包含SQL注入尝试的参数
-        mockMvc.perform(get("/products")
+        mockMvc.perform(get("/api/products")
                         .param("category", "'; DROP TABLE products; --")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk()) // 应该安全处理
@@ -239,21 +239,21 @@ public class ProductBoundaryTest {
                     // 每个线程测试不同的边界情况
                     if (index % 4 == 0) {
                         // 测试超大页码
-                        mockMvc.perform(get("/products")
+                        mockMvc.perform(get("/api/products")
                                 .param("page", String.valueOf(Integer.MAX_VALUE)))
                                 .andExpect(status().isOk());
                     } else if (index % 4 == 1) {
                         // 测试不存在的产品ID
-                        mockMvc.perform(get("/products/99999"))
+                        mockMvc.perform(get("/api/products/99999"))
                                 .andExpect(status().isNotFound());
                     } else if (index % 4 == 2) {
                         // 测试无效参数
-                        mockMvc.perform(get("/products")
+                        mockMvc.perform(get("/api/products")
                                 .param("size", "0"))
                                 .andExpect(status().isBadRequest());
                     } else {
                         // 测试特殊字符
-                        mockMvc.perform(get("/products")
+                        mockMvc.perform(get("/api/products")
                                 .param("category", "<script>alert('test')</script>"))
                                 .andExpect(status().isOk());
                     }
@@ -286,13 +286,13 @@ public class ProductBoundaryTest {
         // 测试空查询结果的一致性
 
         // 查询不存在的分类
-        MvcResult result1 = mockMvc.perform(get("/products")
+        MvcResult result1 = mockMvc.perform(get("/api/products")
                         .param("category", "不存在的分类123"))
                 .andExpect(status().isOk())
                 .andReturn();
 
         // 查询不存在的库存状态（无效枚举值会返回400，这里测试有效但无结果的情况）
-        MvcResult result2 = mockMvc.perform(get("/products")
+        MvcResult result2 = mockMvc.perform(get("/api/products")
                         .param("category", "不存在的分类456"))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -321,7 +321,7 @@ public class ProductBoundaryTest {
 
         for (int i = 0; i < requestCount; i++) {
             try {
-                mockMvc.perform(get("/products")
+                mockMvc.perform(get("/api/products")
                                 .contentType(MediaType.APPLICATION_JSON))
                         .andExpect(status().isOk());
                 successCount++;
