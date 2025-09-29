@@ -1,0 +1,8 @@
+integration/ProductDetailApiTest.class
+integration/ProductPerformanceTest.class
+integration/ProductApiTest.class
+integration/ProductErrorHandlingTest.class
+integration/ProductBoundaryTest.class
+integration/ProductPaginationTest.class
+integration/ProductCategoriesApiTest.class
+integration/ProductFilterTest.class

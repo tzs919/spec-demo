@@ -23,3 +23,4 @@ Java 21, Vue 3 + TypeScript: Follow standard conventions
 
 <!-- MANUAL ADDITIONS START -->
 <!-- MANUAL ADDITIONS END -->
+- 文档类请一直用中文输出

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>前后端集成测试</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .loading { background-color: #cce7ff; color: #0066cc; border: 1px solid #99d6ff; }
+        .result {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        h1 { color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        h2 { color: #495057; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 产品展示系统 - 前后端集成测试</h1>
+
+        <div class="test-section">
+            <h2>📊 基础连接测试</h2>
+            <button onclick="testBasicConnection()">测试后端连接</button>
+            <div id="connection-status"></div>
+            <div id="connection-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>📝 产品API测试</h2>
+            <button onclick="testProductList()">获取产品列表</button>
+            <button onclick="testProductDetails()">获取产品详情</button>
+            <button onclick="testCategories()">获取产品分类</button>
+            <button onclick="testStats()">获取统计信息</button>
+            <div id="api-status"></div>
+            <div id="api-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>🔍 高级功能测试</h2>
+            <button onclick="testPagination()">分页测试</button>
+            <button onclick="testFiltering()">筛选测试</button>
+            <button onclick="testErrorHandling()">错误处理测试</button>
+            <div id="advanced-status"></div>
+            <div id="advanced-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>🚀 前端路由测试</h2>
+            <p>前端应用地址: <a href="http://localhost:5173" target="_blank">http://localhost:5173</a></p>
+            <p>后端API文档: <a href="http://localhost:8080/swagger-ui.html" target="_blank">http://localhost:8080/swagger-ui.html</a></p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        function showResult(elementId, data) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="result">${JSON.stringify(data, null, 2)}</div>`;
+        }
+
+        async function testBasicConnection() {
+            showStatus('connection-status', '正在测试后端连接...', 'loading');
+
+            try {
+                const response = await fetch(`${API_BASE}/products/stats`);
+                if (response.ok) {
+                    const data = await response.json();
+                    showStatus('connection-status', '✅ 后端连接成功！', 'success');
+                    showResult('connection-result', data);
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            } catch (error) {
+                showStatus('connection-status', `❌ 连接失败: ${error.message}`, 'error');
+                showResult('connection-result', { error: error.message });
+            }
+        }
+
+        async function testProductList() {
+            showStatus('api-status', '正在获取产品列表...', 'loading');
+
+            try {
+                const response = await fetch(`${API_BASE}/products?page=0&size=5`);
+                const data = await response.json();
+                showStatus('api-status', `✅ 获取产品列表成功！共${data.totalElements}个产品`, 'success');
+                showResult('api-result', data);
+            } catch (error) {
+                showStatus('api-status', `❌ 获取产品列表失败: ${error.message}`, 'error');
+                showResult('api-result', { error: error.message });
+            }
+        }
+
+        async function testProductDetails() {
+            showStatus('api-status', '正在获取产品详情...', 'loading');
+
+            try {
+                const response = await fetch(`${API_BASE}/products/1`);
+                const data = await response.json();
+                showStatus('api-status', `✅ 获取产品详情成功！产品: ${data.name}`, 'success');
+                showResult('api-result', data);
+            } catch (error) {
+                showStatus('api-status', `❌ 获取产品详情失败: ${error.message}`, 'error');
+                showResult('api-result', { error: error.message });
+            }
+        }
+
+        async function testCategories() {
+            showStatus('api-status', '正在获取产品分类...', 'loading');
+
+            try {
+                const response = await fetch(`${API_BASE}/products/categories`);
+                const data = await response.json();
+                showStatus('api-status', `✅ 获取产品分类成功！共${data.length}个分类`, 'success');
+                showResult('api-result', data);
+            } catch (error) {
+                showStatus('api-status', `❌ 获取产品分类失败: ${error.message}`, 'error');
+                showResult('api-result', { error: error.message });
+            }
+        }
+
+        async function testStats() {
+            showStatus('api-status', '正在获取统计信息...', 'loading');
+
+            try {
+                const response = await fetch(`${API_BASE}/products/stats`);
+                const data = await response.json();
+                showStatus('api-status', '✅ 获取统计信息成功！', 'success');
+                showResult('api-result', data);
+            } catch (error) {
+                showStatus('api-status', `❌ 获取统计信息失败: ${error.message}`, 'error');
+                showResult('api-result', { error: error.message });
+            }
+        }
+
+        async function testPagination() {
+            showStatus('advanced-status', '正在测试分页功能...', 'loading');
+
+            try {
+                const response = await fetch(`${API_BASE}/products?page=1&size=3`);
+                const data = await response.json();
+                showStatus('advanced-status', `✅ 分页测试成功！第${data.number + 1}页，共${data.totalPages}页`, 'success');
+                showResult('advanced-result', data);
+            } catch (error) {
+                showStatus('advanced-status', `❌ 分页测试失败: ${error.message}`, 'error');
+                showResult('advanced-result', { error: error.message });
+            }
+        }
+
+        async function testFiltering() {
+            showStatus('advanced-status', '正在测试筛选功能...', 'loading');
+
+            try {
+                const response = await fetch(`${API_BASE}/products?category=${encodeURIComponent('电子产品')}&size=3`);
+                const data = await response.json();
+                showStatus('advanced-status', `✅ 筛选测试成功！电子产品共${data.totalElements}个`, 'success');
+                showResult('advanced-result', data);
+            } catch (error) {
+                showStatus('advanced-status', `❌ 筛选测试失败: ${error.message}`, 'error');
+                showResult('advanced-result', { error: error.message });
+            }
+        }
+
+        async function testErrorHandling() {
+            showStatus('advanced-status', '正在测试错误处理...', 'loading');
+
+            try {
+                const response = await fetch(`${API_BASE}/products/99999`);
+                const data = await response.json();
+                if (response.status === 404) {
+                    showStatus('advanced-status', '✅ 错误处理测试成功！正确返回404错误', 'success');
+                } else {
+                    showStatus('advanced-status', `⚠️ 意外响应状态: ${response.status}`, 'error');
+                }
+                showResult('advanced-result', data);
+            } catch (error) {
+                showStatus('advanced-status', `❌ 错误处理测试失败: ${error.message}`, 'error');
+                showResult('advanced-result', { error: error.message });
+            }
+        }
+
+        // 页面加载时自动测试基础连接
+        window.onload = function() {
+            testBasicConnection();
+        };
+    </script>
+</body>
+</html>
