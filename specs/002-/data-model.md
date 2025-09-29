@@ -1,8 +1,8 @@
-# 数据模型: 产品添加功能
+# 数据模型: 产品创建功能
 
 **Date**: 2025-09-29
 **Phase**: 1 - 设计和合约
-**Feature**: 产品添加功能
+**Feature**: 产品创建功能
 
 ## 实体定义
 
@@ -13,23 +13,24 @@
 | 字段名 | 类型 | 约束 | 描述 | 新增/现有 |
 |--------|------|------|------|----------|
 | id | Long | PRIMARY KEY, AUTO_INCREMENT | 产品唯一标识 | 现有 |
-| name | String(255) | NOT NULL, UNIQUE | 产品名称，全局唯一 | 现有 |
+| name | String(255) | NOT NULL | 产品名称 | 现有 |
 | category | String(100) | NOT NULL | 产品类别 | 现有 |
 | price | DECIMAL(12,2) | NOT NULL, CHECK (price > 0) | 产品价格，必须大于0 | 现有 |
 | description | TEXT | NULL | 产品详细描述 | 现有 |
-| stock_status | ENUM | NOT NULL | 库存状态 (IN_STOCK, OUT_OF_STOCK) | 现有 |
-| image_path | String(500) | NULL | 产品图片存储路径 | **新增** |
-| image_filename | String(255) | NULL | 原始图片文件名 | **新增** |
-| created_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | 创建时间 | **新增** |
-| updated_at | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP | 更新时间 | **新增** |
-| created_by | String(100) | NULL | 创建者标识（IP或用户标识） | **新增** |
+| stockStatus | StockStatus | NOT NULL | 库存状态 (IN_STOCK, OUT_OF_STOCK) | 现有 |
+| imageUrl | String(500) | NULL | 产品图片URL | **新增** |
+| createdAt | LocalDateTime | NOT NULL | 创建时间 | **新增** |
+| updatedAt | LocalDateTime | NOT NULL | 更新时间 | **新增** |
+| stockQuantity | Integer | NOT NULL | 库存数量 | **新增** |
+| specifications | String | NULL | 详细规格（JSON格式） | **新增** |
+| supplierInfo | String(500) | NULL | 供应商信息 | **新增** |
 
 ### 验证规则
 
 1. **产品名称唯一性**
-   - 数据库约束: UNIQUE INDEX on `name`
-   - 应用层验证: @UniqueProductName注解
+   - 应用层验证: @UniqueProductName注解（业务需求）
    - 错误处理: 返回409 Conflict状态码
+   - 注：基础实体本身不强制唯一，但业务层面要求唯一
 
 2. **价格验证**
    - 范围: 0.01 <= price <= 999999999.99
@@ -39,14 +40,15 @@
 3. **图片验证**
    - 文件类型: JPG, PNG (MIME类型验证)
    - 文件大小: <= 2MB
-   - 文件名: 非空且安全字符
-   - 存储路径: 相对路径，防止路径遍历攻击
+   - URL格式: 有效URL格式验证
+   - 存储: imageUrl字段存储访问路径
 
 4. **必填字段验证**
-   - name: @NotBlank @Size(min=1, max=255)
-   - category: @NotBlank @Size(min=1, max=100)
-   - price: @NotNull @Positive
-   - stock_status: @NotNull
+   - name: @NotBlank @Size(min=1, max=100)
+   - category: @NotBlank @Size(min=1, max=50)
+   - price: @NotNull @Positive @Digits(integer=10, fraction=2)
+   - stockStatus: @NotNull
+   - stockQuantity: @NotNull @Min(0)
 
 ## 状态转换
 
@@ -87,22 +89,31 @@ Product
 ### ProductCreateRequest
 ```java
 public class ProductCreateRequest {
-    @NotBlank @Size(min=1, max=255)
+    @NotBlank @Size(min=1, max=100)
     private String name;
 
-    @NotBlank @Size(min=1, max=100)
+    @NotBlank @Size(min=1, max=50)
     private String category;
 
     @NotNull @Positive @Digits(integer=10, fraction=2)
     private BigDecimal price;
 
-    @Size(max=2000)
+    @Size(max=1000)
     private String description;
+
+    @Size(max=2000)
+    private String specifications;
 
     @NotNull
     private StockStatus stockStatus;
 
-    // 图片通过MultipartFile单独处理
+    @NotNull @Min(0)
+    private Integer stockQuantity;
+
+    @Size(max=500)
+    private String supplierInfo;
+
+    // 图片通过MultipartFile单独处理，生成imageUrl
 }
 ```
 
@@ -114,7 +125,10 @@ public class ProductResponse {
     private String category;
     private BigDecimal price;
     private String description;
+    private String specifications;
     private StockStatus stockStatus;
+    private Integer stockQuantity;
+    private String supplierInfo;
     private String imageUrl;  // 访问URL，非存储路径
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -146,15 +160,14 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
 ### 开发环境（H2）
 ```sql
--- 扩展现有products表
-ALTER TABLE products ADD COLUMN image_path VARCHAR(500);
-ALTER TABLE products ADD COLUMN image_filename VARCHAR(255);
-ALTER TABLE products ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE products ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-ALTER TABLE products ADD COLUMN created_by VARCHAR(100);
+-- 扩展现有products表，添加新字段
+ALTER TABLE products ADD COLUMN image_url VARCHAR(500);
+ALTER TABLE products ADD COLUMN specifications TEXT;
+ALTER TABLE products ADD COLUMN supplier_info VARCHAR(500);
+ALTER TABLE products ADD COLUMN stock_quantity INTEGER DEFAULT 0;
 
--- 添加唯一约束（如果不存在）
-ALTER TABLE products ADD CONSTRAINT uk_product_name UNIQUE (name);
+-- 注：created_at, updated_at 已存在于基础结构中
+-- 产品名称唯一性通过业务层验证，不添加数据库约束
 ```
 
 ### 数据完整性
@@ -172,7 +185,11 @@ Product validProduct = Product.builder()
     .category("电子产品")
     .price(new BigDecimal("99.99"))
     .description("测试产品描述")
+    .specifications("{\"brand\":\"测试品牌\",\"model\":\"T001\"}")
     .stockStatus(StockStatus.IN_STOCK)
+    .stockQuantity(50)
+    .supplierInfo("测试供应商")
+    .imageUrl("https://example.com/test-image.jpg")
     .build();
 
 // 边界值测试
@@ -181,6 +198,7 @@ Product boundaryProduct = Product.builder()
     .category("B") // 最小长度
     .price(new BigDecimal("0.01")) // 最小价格
     .stockStatus(StockStatus.OUT_OF_STOCK)
+    .stockQuantity(0)
     .build();
 ```
 

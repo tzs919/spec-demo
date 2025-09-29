@@ -71,6 +71,7 @@
 ### 后端验证层 [P]
 - [ ] T016 [P] 自定义@UniqueProductName验证注解 在 backend/src/main/java/com/example/productdisplay/validation/UniqueProductName.java
 - [ ] T017 [P] UniqueProductNameValidator实现 在 backend/src/main/java/com/example/productdisplay/validation/UniqueProductNameValidator.java
+- [ ] T017a [P] JSON格式验证器（specifications字段） 在 backend/src/main/java/com/example/productdisplay/validation/JsonFormatValidator.java
 
 ### 后端业务层
 - [ ] T018 扩展ProductService添加创建方法（包含操作日志记录） 在 backend/src/main/java/com/example/productdisplay/service/ProductService.java
@@ -96,6 +97,7 @@
 - [ ] T029 [P] 文件上传单元测试 在 backend/src/test/java/com/example/productdisplay/service/FileUploadServiceTest.java
 - [ ] T030 [P] 验证器单元测试 在 backend/src/test/java/com/example/productdisplay/validation/UniqueProductNameValidatorTest.java
 - [ ] T030a [P] 操作日志服务单元测试 在 backend/src/test/java/com/example/productdisplay/service/AuditLogServiceTest.java
+- [ ] T030b [P] JSON格式验证器单元测试 在 backend/src/test/java/com/example/productdisplay/validation/JsonFormatValidatorTest.java
 - [ ] T031 性能测试（API响应时间<200ms） 在 backend/src/test/java/com/example/productdisplay/performance/ProductCreationPerformanceTest.java
 - [ ] T032 [P] 更新OpenAPI文档 在 backend/src/main/java/com/example/productdisplay/config/OpenApiConfig.java
 - [ ] T033 [P] 更新README.md添加新功能说明 在 README.md
@@ -111,7 +113,7 @@ Setup (T001-T003) → Tests (T004-T012) → Implementation (T013-T027) → Polis
 - T016,T017 验证器 → T018 ProductService
 - T018 ProductService → T020 ProductController
 - T019 FileUploadService → T020 ProductController
-- T022 ProductForm → T023 ProductAddView
+- T022 ProductForm → T023 ProductCreateView
 - T024 API服务 → T026 状态管理
 - T025,T026,T027 必须在前端组件（T022-T024）完成后执行
 ```
@@ -123,10 +125,10 @@ Task: "API合约测试 POST /api/products 在 backend/src/test/java/com/example/
 Task: "API合约测试 GET /api/products/validate-name 在 backend/src/test/java/com/example/productdisplay/controller/ProductNameValidationTest.java"
 Task: "文件上传合约测试 在 backend/src/test/java/com/example/productdisplay/controller/ProductImageUploadTest.java"
 Task: "ProductForm.vue组件测试 在 frontend/tests/unit/components/ProductForm.spec.ts"
-Task: "ProductAddView.vue页面测试 在 frontend/tests/unit/views/ProductAddView.spec.ts"
+Task: "ProductCreateView.vue页面测试 在 frontend/tests/unit/views/ProductCreateView.spec.ts"
 Task: "产品状态管理测试 在 frontend/tests/unit/stores/products.spec.ts"
-Task: "完整产品添加流程集成测试 在 backend/src/test/java/com/example/productdisplay/integration/ProductAdditionIntegrationTest.java"
-Task: "E2E产品添加测试 在 frontend/tests/e2e/product-add.spec.ts"
+Task: "完整产品创建流程集成测试 在 backend/src/test/java/com/example/productdisplay/integration/ProductCreationIntegrationTest.java"
+Task: "E2E产品创建测试 在 frontend/tests/e2e/product-create.spec.ts"
 Task: "文件上传E2E测试 在 frontend/tests/e2e/image-upload.spec.ts"
 
 # 阶段3.3: 同时启动数据层任务（T013-T017）
@@ -138,7 +140,7 @@ Task: "UniqueProductNameValidator实现 在 backend/src/main/java/com/example/pr
 
 # 阶段3.3: 同时启动前端组件任务（T022-T024）
 Task: "ProductForm.vue表单组件 在 frontend/src/components/ProductForm.vue"
-Task: "ProductAddView.vue页面组件 在 frontend/src/views/ProductAddView.vue"
+Task: "ProductCreateView.vue页面组件 在 frontend/src/views/ProductCreateView.vue"
 Task: "扩展产品API服务 在 frontend/src/services/productService.ts"
 ```
 
@@ -160,7 +162,7 @@ Task: "扩展产品API服务 在 frontend/src/services/productService.ts"
    - DTO设计 → DTO创建任务 [P]
 
 3. **来自User Stories**:
-   - 产品添加流程 → 集成测试 [P]
+   - 产品创建流程 → 集成测试 [P]
    - Quickstart场景 → 验证任务
 
 4. **排序**:
@@ -177,7 +179,7 @@ Task: "扩展产品API服务 在 frontend/src/services/productService.ts"
 - [x] 每个任务指定确切文件路径
 - [x] 没有任务与其他[P]任务修改相同文件
 
-## 总任务数: 36
+## 总任务数: 38
 **估计时间**:
 - 设置和测试: 4-6小时
 - 核心实现: 8-12小时
