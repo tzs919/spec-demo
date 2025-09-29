@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onErrorCaptured } from 'vue'
+import { ref, computed, onMounted, onErrorCaptured, watch } from 'vue'
 import { useTheme } from 'vuetify'
 import { useAppStore, useToastStore } from '@/stores'
 import { AppLayout } from '@/components/layout'
@@ -54,7 +54,7 @@ const showGlobalError = ref(false)
 const globalErrorMessage = ref('')
 
 // Computed
-const appLoading = computed(() => appStore.isLoading)
+const appLoading = computed(() => appStore?.isLoading || false)
 
 // Error handling
 const hideGlobalError = () => {
@@ -82,16 +82,22 @@ onErrorCaptured((error, instance, info) => {
   return false
 })
 
+// Watch for theme changes
+watch(() => appStore.isDarkTheme, (dark) => {
+  if (typeof dark === 'boolean' && theme.global.name) {
+    theme.global.name.value = dark ? 'dark' : 'light'
+  }
+}, { immediate: true })
+
 // Initialize app
 onMounted(async () => {
   try {
     // Initialize app store
     await appStore.initializeApp()
 
-    // Apply saved theme
-    const savedTheme = localStorage.getItem('theme')
-    if (savedTheme) {
-      theme.global.name.value = savedTheme
+    // Apply theme from store
+    if (typeof appStore.isDarkTheme === 'boolean' && theme.global.name) {
+      theme.global.name.value = appStore.isDarkTheme ? 'dark' : 'light'
     }
 
     // Listen for unhandled promise rejections

@@ -8,9 +8,9 @@ import type {
 } from '@/types'
 
 const API_ENDPOINTS = {
-  PRODUCTS: '/products',
-  PRODUCT_DETAIL: (id: number) => `/products/${id}`,
-  CATEGORIES: '/products/categories'
+  PRODUCTS: '/api/products',
+  PRODUCT_DETAIL: (id: number) => `/api/products/${id}`,
+  CATEGORIES: '/api/products/categories'
 } as const
 
 export class ProductsApi {

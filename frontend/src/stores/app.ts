@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { useTheme } from 'vuetify'
 
 export const useAppStore = defineStore('app', () => {
   // State
@@ -81,19 +80,11 @@ export const useAppStore = defineStore('app', () => {
   const toggleTheme = () => {
     isDarkTheme.value = !isDarkTheme.value
     localStorage.setItem('theme', isDarkTheme.value ? 'dark' : 'light')
-
-    // Apply theme to Vuetify
-    const theme = useTheme()
-    theme.global.name.value = isDarkTheme.value ? 'dark' : 'light'
   }
 
   const setTheme = (dark: boolean) => {
     isDarkTheme.value = dark
     localStorage.setItem('theme', dark ? 'dark' : 'light')
-
-    // Apply theme to Vuetify
-    const theme = useTheme()
-    theme.global.name.value = dark ? 'dark' : 'light'
   }
 
   // App initialization

@@ -1,19 +1,6 @@
 import { createPinia } from 'pinia'
 import type { App } from 'vue'
 
-// Development plugins
-const isDev = import.meta.env.DEV
-
-// Pinia DevTools plugin for development
-let piniaDevtools: any = null
-if (isDev) {
-  import('pinia-plugin-devtools').then((module) => {
-    piniaDevtools = module.default
-  }).catch(() => {
-    // DevTools not available, ignore
-  })
-}
-
 // Pinia persistence plugin
 const piniaPersist = (context: any) => {
   const { store } = context
@@ -87,10 +74,6 @@ export const pinia = createPinia()
 // Add plugins
 pinia.use(piniaPersist)
 pinia.use(piniaErrorHandler)
-
-if (isDev && piniaDevtools) {
-  pinia.use(piniaDevtools)
-}
 
 // Install function for Vue app
 export function installPinia(app: App) {

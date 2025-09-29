@@ -97,7 +97,7 @@ const theme = useTheme()
 
 const searchQuery = ref('')
 
-const isDark = computed(() => theme.global.name.value === 'dark')
+const isDark = computed(() => theme.global.name?.value === 'dark')
 
 const goHome = () => {
   router.push('/')
@@ -119,8 +119,10 @@ const handleRefresh = () => {
 }
 
 const toggleTheme = () => {
-  theme.global.name.value = isDark.value ? 'light' : 'dark'
-  localStorage.setItem('theme', theme.global.name.value)
+  if (theme.global.name) {
+    theme.global.name.value = isDark.value ? 'light' : 'dark'
+    localStorage.setItem('theme', theme.global.name.value)
+  }
 }
 </script>
 
