@@ -21,6 +21,8 @@ export interface ErrorResponse {
 export interface ProductFilters {
   category?: string
   stockStatus?: StockStatus
+  priceMin?: number
+  priceMax?: number
   page?: number
   size?: number
 }

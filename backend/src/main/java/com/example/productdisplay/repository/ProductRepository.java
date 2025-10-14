@@ -125,4 +125,20 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
      */
     @Query("SELECT p FROM Product p WHERE p.stockStatus = 'IN_STOCK' ORDER BY p.updatedAt DESC")
     Page<Product> findPopularProducts(Pageable pageable);
+
+    /**
+     * 检查产品名称是否已存在
+     * @param name 产品名称
+     * @return 如果存在返回true
+     */
+    boolean existsByName(String name);
+
+    /**
+     * 检查产品名称是否已存在（排除指定ID）
+     * @param name 产品名称
+     * @param id 要排除的产品ID
+     * @return 如果存在返回true
+     */
+    @Query("SELECT COUNT(p) > 0 FROM Product p WHERE p.name = :name AND p.id != :id")
+    boolean existsByNameAndIdNot(@Param("name") String name, @Param("id") Long id);
 }

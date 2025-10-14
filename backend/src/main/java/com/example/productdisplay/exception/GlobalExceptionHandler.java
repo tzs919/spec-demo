@@ -1,5 +1,6 @@
 package com.example.productdisplay.exception;
 
+import com.example.productdisplay.controller.ProductController;
 import com.example.productdisplay.service.ProductService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -49,6 +50,26 @@ public class GlobalExceptionHandler {
         );
 
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    /**
+     * 处理产品名称已存在异常
+     */
+    @ExceptionHandler(ProductController.ProductNameExistsException.class)
+    public ResponseEntity<ErrorResponse> handleProductNameExists(
+            ProductController.ProductNameExistsException ex, WebRequest request) {
+
+        logger.warn("产品名称已存在: {}", ex.getMessage());
+
+        ErrorResponse error = new ErrorResponse(
+            LocalDateTime.now().format(formatter),
+            HttpStatus.CONFLICT.value(),
+            "Conflict",
+            ex.getMessage(),
+            request.getDescription(false).replace("uri=", "")
+        );
+
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
     /**

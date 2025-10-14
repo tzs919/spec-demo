@@ -3,9 +3,19 @@
     <div class="products-view">
       <!-- Page Header -->
       <div class="page-header mb-6">
-        <h1 class="text-h3 font-weight-bold mb-2">
-          产品列表
-        </h1>
+        <div class="d-flex justify-space-between align-center mb-2">
+          <h1 class="text-h3 font-weight-bold">
+            产品列表
+          </h1>
+          <v-btn
+            color="primary"
+            size="large"
+            @click="handleCreateProduct"
+          >
+            <v-icon start>mdi-plus</v-icon>
+            创建新产品
+          </v-btn>
+        </div>
         <p class="text-body-1 text-medium-emphasis">
           浏览我们的全部产品，使用筛选和搜索功能快速找到您需要的商品
         </p>
@@ -204,6 +214,10 @@ const emptyDescription = computed(() => {
 })
 
 // Event handlers
+const handleCreateProduct = () => {
+  router.push('/products/create')
+}
+
 const handleProductClick = (product: ProductListItem) => {
   router.push(`/products/${product.id}`)
 }

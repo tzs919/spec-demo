@@ -1,8 +1,10 @@
 package com.example.productdisplay.service;
 
+import com.example.productdisplay.dto.ProductCreateRequest;
 import com.example.productdisplay.model.Product;
 import com.example.productdisplay.model.StockStatus;
 import com.example.productdisplay.repository.ProductRepository;
+import com.example.productdisplay.validation.JsonFormatValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +29,15 @@ public class ProductService {
 
     @Autowired
     private ProductRepository productRepository;
+
+    @Autowired
+    private AuditLogService auditLogService;
+
+    @Autowired
+    private FileUploadService fileUploadService;
+
+    @Autowired
+    private JsonFormatValidator jsonFormatValidator;
 
     /**
      * 获取产品列表（分页）
@@ -241,6 +253,93 @@ public class ProductService {
             throw new IllegalArgumentException("无效的库存状态: " + stockStatusString +
                     "。有效值为: IN_STOCK, OUT_OF_STOCK");
         }
+    }
+
+    /**
+     * 创建新产品
+     *
+     * @param request 产品创建请求
+     * @param imageFile 产品图片文件（可选）
+     * @return 创建的产品
+     */
+    @Transactional
+    public Product createProduct(ProductCreateRequest request, MultipartFile imageFile) {
+        logger.info("开始创建产品: {}", request.getName());
+
+        // 验证JSON格式的specifications字段
+        if (request.getSpecifications() != null) {
+            String validationError = jsonFormatValidator.validateJson(request.getSpecifications());
+            if (validationError != null) {
+                throw new IllegalArgumentException("产品规格格式错误: " + validationError);
+            }
+        }
+
+        // 创建产品实体
+        Product product = new Product();
+        product.setName(request.getName().trim());
+        product.setCategory(request.getCategory().trim());
+        product.setPrice(request.getPrice());
+        product.setDescription(request.getDescription());
+        product.setSpecifications(request.getSpecifications());
+        product.setStockStatus(request.getStockStatus());
+        product.setStockQuantity(request.getStockQuantity());
+        product.setSupplierInfo(request.getSupplierInfo());
+
+        // 处理图片上传
+        if (imageFile != null && !imageFile.isEmpty()) {
+            try {
+                String imageUrl = fileUploadService.uploadProductImage(imageFile);
+                product.setImageUrl(imageUrl);
+                logger.debug("产品图片上传成功: {}", imageUrl);
+            } catch (Exception e) {
+                logger.error("产品图片上传失败", e);
+                throw new RuntimeException("图片上传失败: " + e.getMessage());
+            }
+        }
+
+        // 保存产品
+        Product savedProduct = productRepository.save(product);
+        logger.info("产品创建成功 - ID: {}, 名称: {}", savedProduct.getId(), savedProduct.getName());
+
+        // 记录审计日志
+        try {
+            auditLogService.logProductCreation(savedProduct);
+        } catch (Exception e) {
+            logger.error("记录审计日志失败", e);
+            // 审计日志失败不影响产品创建
+        }
+
+        return savedProduct;
+    }
+
+    /**
+     * 检查产品名称是否可用
+     *
+     * @param name 产品名称
+     * @return 是否可用
+     */
+    public boolean isProductNameAvailable(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            return false;
+        }
+        return !productRepository.existsByName(name.trim());
+    }
+
+    /**
+     * 检查产品名称是否可用（排除指定ID）
+     *
+     * @param name 产品名称
+     * @param excludeId 要排除的产品ID
+     * @return 是否可用
+     */
+    public boolean isProductNameAvailable(String name, Long excludeId) {
+        if (name == null || name.trim().isEmpty()) {
+            return false;
+        }
+        if (excludeId == null) {
+            return isProductNameAvailable(name);
+        }
+        return !productRepository.existsByNameAndIdNot(name.trim(), excludeId);
     }
 
     /**

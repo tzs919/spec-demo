@@ -1,6 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { productsApi } from '@/api'
+import {
+  createProduct as apiCreateProduct,
+  validateProductName as apiValidateProductName,
+  uploadProductImage as apiUploadProductImage
+} from '@/services/productService'
 import type {
   Product,
   ProductListItem,
@@ -217,6 +222,60 @@ export const useProductsStore = defineStore('products', () => {
     searchQuery.value = ''
   }
 
+  // Product creation actions
+  const createProduct = async (productData: any, imageFile?: File) => {
+    try {
+      setLoading(true)
+      clearError()
+
+      const newProduct = await apiCreateProduct(productData, imageFile)
+
+      // Add new product to the list
+      products.value.unshift(newProduct as ProductListItem)
+
+      // Update pagination count
+      if (pagination.value) {
+        pagination.value.totalElements += 1
+      }
+
+      return newProduct
+    } catch (err: any) {
+      const errorMessage = err.response?.data?.message || err.message || '创建产品失败'
+      setError(errorMessage)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const validateProductName = async (name: string, excludeId?: number) => {
+    try {
+      const result = await apiValidateProductName(name, excludeId)
+      return result
+    } catch (err) {
+      console.error('验证产品名称失败:', err)
+      throw err
+    }
+  }
+
+  const uploadProductImage = async (file: File) => {
+    try {
+      const result = await apiUploadProductImage(file)
+      return result
+    } catch (err) {
+      console.error('上传图片失败:', err)
+      throw err
+    }
+  }
+
+  const getProductById = (id: number) => {
+    return products.value.find(p => p.id === id)
+  }
+
+  const getProductsByCategory = (category: string) => {
+    return products.value.filter(p => p.category === category)
+  }
+
   return {
     // State
     products,
@@ -263,6 +322,13 @@ export const useProductsStore = defineStore('products', () => {
     changePageSize,
     applyFilters,
     refreshProducts,
-    resetStore
+    resetStore,
+
+    // Product creation actions
+    createProduct,
+    validateProductName,
+    uploadProductImage,
+    getProductById,
+    getProductsByCategory
   }
 })

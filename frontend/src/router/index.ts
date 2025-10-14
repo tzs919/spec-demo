@@ -6,6 +6,7 @@ import { useAppStore } from '@/stores'
 const HomeView = () => import('@/views/HomeView.vue')
 const ProductsView = () => import('@/views/ProductsView.vue')
 const ProductDetailView = () => import('@/views/ProductDetailView.vue')
+const ProductCreateView = () => import('@/views/ProductCreateView.vue')
 
 const routes: RouteRecordRaw[] = [
   {
@@ -24,6 +25,15 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: '产品列表',
       description: '浏览所有产品'
+    }
+  },
+  {
+    path: '/products/create',
+    name: 'product-create',
+    component: ProductCreateView,
+    meta: {
+      title: '创建产品',
+      description: '创建新的产品'
     }
   },
   {
@@ -157,6 +167,18 @@ function updateBreadcrumbs(to: any, appStore: any) {
       href: '/products',
       disabled: true
     })
+  } else if (to.name === 'product-create') {
+    breadcrumbs.push(
+      {
+        title: '产品列表',
+        href: '/products',
+        disabled: false
+      },
+      {
+        title: '创建产品',
+        disabled: true
+      }
+    )
   } else if (to.name === 'product-detail') {
     breadcrumbs.push(
       {

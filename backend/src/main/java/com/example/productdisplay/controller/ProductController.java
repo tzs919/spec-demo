@@ -1,7 +1,10 @@
 package com.example.productdisplay.controller;
 
+import com.example.productdisplay.dto.ProductCreateRequest;
+import com.example.productdisplay.dto.ProductResponse;
 import com.example.productdisplay.model.Product;
 import com.example.productdisplay.model.StockStatus;
+import com.example.productdisplay.service.FileUploadService;
 import com.example.productdisplay.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -10,8 +13,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,11 +24,16 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 产品控制器
@@ -40,6 +50,9 @@ public class ProductController {
 
     @Autowired
     private ProductService productService;
+
+    @Autowired
+    private FileUploadService fileUploadService;
 
     /**
      * 获取产品列表
@@ -199,6 +212,149 @@ public class ProductController {
         } catch (Exception e) {
             logger.error("获取产品统计信息时发生错误", e);
             throw new RuntimeException("获取产品统计信息失败", e);
+        }
+    }
+
+    /**
+     * 创建产品
+     */
+    @PostMapping(value = "/products", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "创建新产品", description = "创建一个新的产品记录")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "产品创建成功",
+                    content = @Content(mediaType = "application/json",
+                                     schema = @Schema(implementation = ProductResponse.class))),
+        @ApiResponse(responseCode = "400", description = "请求参数错误",
+                    content = @Content(mediaType = "application/json")),
+        @ApiResponse(responseCode = "409", description = "产品名称已存在",
+                    content = @Content(mediaType = "application/json")),
+        @ApiResponse(responseCode = "500", description = "服务器内部错误",
+                    content = @Content(mediaType = "application/json"))
+    })
+    public ResponseEntity<ProductResponse> createProduct(
+            @Parameter(description = "产品信息", required = true)
+            @Valid @ModelAttribute ProductCreateRequest request,
+
+            @Parameter(description = "产品图片")
+            @RequestPart(required = false) MultipartFile image) {
+
+        logger.info("创建产品请求 - 名称: {}, 分类: {}", request.getName(), request.getCategory());
+
+        try {
+            Product createdProduct = productService.createProduct(request, image);
+            ProductResponse response = ProductResponse.fromProduct(createdProduct);
+
+            logger.info("产品创建成功 - ID: {}, 名称: {}", createdProduct.getId(), createdProduct.getName());
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+
+        } catch (IllegalArgumentException e) {
+            logger.warn("产品创建参数错误: {}", e.getMessage());
+            if (e.getMessage().contains("产品名称已存在")) {
+                throw new ProductNameExistsException(e.getMessage());
+            }
+            throw e;
+        } catch (Exception e) {
+            logger.error("创建产品时发生错误", e);
+            throw new RuntimeException("创建产品失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 验证产品名称是否可用
+     */
+    @GetMapping("/products/validate-name")
+    @Operation(summary = "验证产品名称", description = "检查产品名称是否已被使用")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "返回验证结果",
+                    content = @Content(mediaType = "application/json")),
+        @ApiResponse(responseCode = "400", description = "请求参数错误",
+                    content = @Content(mediaType = "application/json"))
+    })
+    public ResponseEntity<Map<String, Object>> validateProductName(
+            @Parameter(description = "产品名称", required = true)
+            @RequestParam @NotBlank(message = "产品名称不能为空") String name,
+
+            @Parameter(description = "排除的产品ID（用于编辑时）")
+            @RequestParam(required = false) Long excludeId) {
+
+        logger.info("验证产品名称 - 名称: {}, 排除ID: {}", name, excludeId);
+
+        Map<String, Object> result = new HashMap<>();
+
+        boolean available = excludeId == null
+            ? productService.isProductNameAvailable(name)
+            : productService.isProductNameAvailable(name, excludeId);
+
+        result.put("available", available);
+        result.put("message", available ? "产品名称可用" : "产品名称已存在");
+
+        return ResponseEntity.ok(result);
+    }
+
+    /**
+     * 上传产品图片
+     */
+    @PostMapping("/products/upload-image")
+    @Operation(summary = "上传产品图片", description = "上传产品图片文件")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "图片上传成功",
+                    content = @Content(mediaType = "application/json")),
+        @ApiResponse(responseCode = "400", description = "文件验证失败",
+                    content = @Content(mediaType = "application/json")),
+        @ApiResponse(responseCode = "500", description = "上传失败",
+                    content = @Content(mediaType = "application/json"))
+    })
+    public ResponseEntity<Map<String, String>> uploadImage(
+            @Parameter(description = "图片文件", required = true)
+            @RequestParam("image") MultipartFile image) {
+
+        logger.info("上传产品图片 - 文件名: {}, 大小: {} bytes",
+                   image.getOriginalFilename(), image.getSize());
+
+        try {
+            // 验证文件大小
+            if (image.getSize() > 2 * 1024 * 1024) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "文件大小超过限制(最大2MB)");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            // 验证文件类型
+            String contentType = image.getContentType();
+            if (contentType == null || (!contentType.equals("image/jpeg") && !contentType.equals("image/png"))) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "不支持的文件类型");
+                return ResponseEntity.badRequest().body(error);
+            }
+
+            String imageUrl = fileUploadService.uploadProductImage(image);
+
+            Map<String, String> response = new HashMap<>();
+            response.put("imageUrl", imageUrl);
+            response.put("message", "图片上传成功");
+
+            logger.info("图片上传成功 - URL: {}", imageUrl);
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            logger.warn("图片上传验证失败: {}", e.getMessage());
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        } catch (Exception e) {
+            logger.error("图片上传失败", e);
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "图片上传失败: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    /**
+     * 产品名称已存在异常
+     */
+    public static class ProductNameExistsException extends RuntimeException {
+        public ProductNameExistsException(String message) {
+            super(message);
         }
     }
 
